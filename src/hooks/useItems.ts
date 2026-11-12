@@ -15,17 +15,16 @@ export function useItems(query: ItemQuery): { state: ListState; retry: () => voi
   const [state, setState] = useState<ListState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
-  // TODO P03-STALE: ответ на старый запрос не должен заменять ответ на новый.
-  // Сейчас каждый ответ записывается в состояние, даже если запрос уже устарел.
-  // Создайте в эффекте AbortController, передайте controller.signal в getItems,
-  // в очистке эффекта вызовите controller.abort(), а ошибку отменённого запроса не показывайте.
-  // Затем удалите todo из возвращаемого объекта.
   useEffect(() => {
+    const controller = new AbortController();
     setState({ status: 'loading' });
-    getItems(query)
+    getItems(query, controller.signal)
       .then(({ items }) => setState({ status: 'ready', items, q: query.q ?? '' }))
-      .catch((error) => setState(errorState(error)));
+      .catch((error) => {
+        if (!controller.signal.aborted) setState(errorState(error));
+      });
+    return () => controller.abort();
   }, [query.q, query.category, attempt]);
 
-  return { state, retry: () => setAttempt((count) => count + 1), todo: 'P03-STALE' };
+  return { state, retry: () => setAttempt((count) => count + 1) };
 }

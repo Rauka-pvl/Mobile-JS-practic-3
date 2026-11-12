@@ -8,15 +8,45 @@ type Props = { state: DetailState; onRetry: () => void; onBack: () => void };
 
 // P03-STATES: загрузка, «не найдено», ошибка с повтором, карточка.
 export function ItemDetails({ state, onRetry, onBack }: Props) {
-  // TODO P03-STATES: состояния экрана одной находки.
-  // 'loading': ActivityIndicator.
-  // 'not-found': «Находка не найдена», пояснение и кнопка «К списку» (onBack).
-  // 'error': как в списке: TodoNote при state.todo, текст и кнопка «Повторить».
-  // 'ready': название, категория (categoryLabel), поле варианта (variant?.extraLabel: item.extra),
-  //          дата, описание и статус «Хранится в бюро» или «Выдано владельцу».
-  return <TodoNote code="P03-STATES">
-    <Text selectable>{JSON.stringify(state).slice(0, 400)}</Text>
-  </TodoNote>;
+  if (state.status === 'loading') {
+    return <View style={common.center}>
+      <ActivityIndicator size="large" color={colors.accent} />
+      <Text style={common.hint}>Загружаем находку…</Text>
+    </View>;
+  }
+
+  if (state.status === 'not-found') {
+    return <View style={common.center}>
+      <Text style={styles.title}>Находка не найдена</Text>
+      <Text style={common.hint}>Возможно, номер указан с ошибкой или находку уже удалили.</Text>
+      <Pressable style={common.button} onPress={onBack} accessibilityRole="button">
+        <Text style={common.buttonText}>К списку</Text>
+      </Pressable>
+    </View>;
+  }
+
+  if (state.status === 'error') {
+    return <View style={common.center}>
+      {state.todo && <TodoNote code={state.todo} />}
+      <Text style={common.error} accessibilityRole="alert">{state.message}</Text>
+      <Pressable style={common.button} onPress={onRetry} accessibilityRole="button">
+        <Text style={common.buttonText}>Повторить</Text>
+      </Pressable>
+    </View>;
+  }
+
+  const { item } = state;
+  const returned = item.status === 'returned';
+  return <View style={styles.card}>
+    <Text style={styles.title}>{item.title}</Text>
+    <Text style={styles.line}>Категория: {categoryLabel(item.category)}</Text>
+    <Text style={styles.line}>{variant?.extraLabel ?? 'Место'}: {item.extra}</Text>
+    <Text style={styles.line}>Найдено: {item.foundAt}</Text>
+    <Text style={styles.line}>{item.description}</Text>
+    <Text style={[styles.status, returned && styles.returned]}>
+      {returned ? 'Выдано владельцу' : 'Хранится в бюро'}
+    </Text>
+  </View>;
 }
 
 const styles = StyleSheet.create({
